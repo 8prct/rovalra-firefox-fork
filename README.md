@@ -1,72 +1,23 @@
-# RoValra Firefox / Zen Browser Fork
+# RoValra for Firefox and Zen Browser
 
-An unofficial fork of [RoValra](https://github.com/NotValra/RoValra), maintained by **8prct** for Firefox and [Zen Browser](https://zen-browser.app/).
+> [!IMPORTANT]
+> This unofficial fork is retired. **[Install the official RoValra extension by Valra from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/rovalra-roblox-improved-/)** for ongoing updates.
 
-Fork **2.7.7.1** uses the Firefox build from [RoValra 2.7.7](https://github.com/NotValra/RoValra/commit/1c55707f) and keeps the existing fork ID.
+## Switching from this fork
 
-> This project is an independent fork. It is not affiliated with or endorsed by the original RoValra developers.
+1. Save a copy of any settings you want to keep. The official extension uses a different add-on ID, so your preferences may need to be recreated.
+2. Disable or remove the fork in `about:addons`. If you loaded it temporarily, open `about:debugging#/runtime/this-firefox` and choose **Remove** beside the fork.
+3. Install the official extension using the link above, then refresh your Roblox tabs.
 
-## Download
+For current source code, updates, and support, visit [NotValra/RoValra](https://github.com/NotValra/RoValra).
 
-[Download the latest unsigned Firefox/Zen build](./web-ext-artifacts/rovalra-firefox-2.7.7.1.xpi)
+## Why this repository exists
 
-The XPI is unsigned. It can be loaded temporarily for testing. Permanent installation requires Mozilla signing.
+[8prct](https://github.com/8prct) started this fork in June 2026 to bring RoValra 2.5.6 to Firefox and Zen Browser while the original extension was Chrome-only. Early releases adapted background scripts, permission prompts, and settings controls for Firefox.
 
-## Install in Firefox or Zen
+In October 2026, the [upstream project added Firefox support](https://github.com/NotValra/RoValra/commit/16f686e2). The fork adopted that build process and kept its own add-on ID for existing users. With an official Firefox release available, maintenance ended with [version 2.7.7.1](https://github.com/8prct/rovalra-firefox-fork/commit/824f961).
 
-### Recommended: build and load the extension
-
-1. Clone or download this repository.
-2. Install dependencies and build the extension:
-
-   ```bash
-   npm ci
-   npm run build
-   ```
-
-3. Open `about:debugging#/runtime/this-firefox`.
-4. Select **Load Temporary Add-on**.
-5. Choose `dist-firefox/manifest.json`.
-
-The temporary add-on is removed when the browser restarts. After pulling an update, run `npm run build`, remove the old temporary add-on, and load `dist-firefox/manifest.json` again.
-
-### Load the packaged XPI
-
-You can also select `web-ext-artifacts/rovalra-firefox-2.7.7.1.xpi` through **Load Temporary Add-on**. Since the file is unsigned, it is intended for development and testing rather than permanent installation.
-
-For a permanent Firefox or Zen installation, submit the XPI for signing through [Mozilla Add-ons](https://extensionworkshop.mozilla.org/documentation/publish/signing-and-distribution-overview/), then install the signed file from `about:addons`.
-
-## Requirements
-
-- Firefox or Zen Browser with Firefox MV3 support
-- Firefox version 142 or newer
-- Node.js and npm for building from source
-- A Roblox account for Roblox features that require authentication
-
-## Build and verify
-
-```bash
-npm ci
-npm run build
-npm test
-```
-
-`npm test` checks the Firefox compatibility contract. To lint the generated extension with Mozilla's tooling:
-
-```bash
-npm run lint:firefox
-```
-
-## Troubleshooting
-
-If the settings page shows only the RoValra title or controls do not respond:
-
-1. Remove the old temporary add-on from `about:debugging`.
-2. Pull the latest fork and run `npm run build`.
-3. Load `dist-firefox/manifest.json` again.
-4. Open the add-on's **Inspect** page in `about:debugging` and check the console for errors.
-
-Load `dist-firefox`, not `dist` (the Chrome build). Rebuild after updating the source.
+This archive preserves the source, commit history, and unsigned builds for reference. There will be no further updates or fixes here.
 
 ## Credits and license
 
@@ -85,5 +36,3 @@ The logo and related image assets are not licensed for reuse. This includes:
 - `public/Assets/icon-128.png`
 - `public/Assets/RoValraLogo.png`
 - `public/Assets/DonatorTiers/`
-
-For issues specific to this port, please use the [fork's issue tracker](https://github.com/8prct/rovalra-firefox-fork/issues). For the original Chrome extension, use the [upstream RoValra repository](https://github.com/NotValra/RoValra).
