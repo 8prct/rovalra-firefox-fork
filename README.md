@@ -2,13 +2,13 @@
 
 An unofficial fork of [RoValra](https://github.com/NotValra/RoValra), maintained by **8prct** for Firefox and [Zen Browser](https://zen-browser.app/).
 
-The current fork release is **2.6.15.1**, based on upstream RoValra 2.6.15 (`b4418391`). Upstream now includes its own Firefox build; this fork uses that build path while keeping the fork's extension ID so existing temporary installs retain their settings.
+Fork **2.7.7.1** uses the Firefox build from [RoValra 2.7.7](https://github.com/NotValra/RoValra/commit/1c55707f) and keeps the existing fork ID.
 
 > This project is an independent fork. It is not affiliated with or endorsed by the original RoValra developers.
 
 ## Download
 
-[Download the latest unsigned Firefox/Zen build](./web-ext-artifacts/rovalra-firefox-2.6.15.1.xpi)
+[Download the latest unsigned Firefox/Zen build](./web-ext-artifacts/rovalra-firefox-2.7.7.1.xpi)
 
 The XPI is unsigned. It can be loaded temporarily for testing. Permanent installation requires Mozilla signing.
 
@@ -32,7 +32,7 @@ The temporary add-on is removed when the browser restarts. After pulling an upda
 
 ### Load the packaged XPI
 
-You can also select `web-ext-artifacts/rovalra-firefox-2.6.15.1.xpi` through **Load Temporary Add-on**. Since the file is unsigned, it is intended for development and testing rather than permanent installation.
+You can also select `web-ext-artifacts/rovalra-firefox-2.7.7.1.xpi` through **Load Temporary Add-on**. Since the file is unsigned, it is intended for development and testing rather than permanent installation.
 
 For a permanent Firefox or Zen installation, submit the XPI for signing through [Mozilla Add-ons](https://extensionworkshop.mozilla.org/documentation/publish/signing-and-distribution-overview/), then install the signed file from `about:addons`.
 

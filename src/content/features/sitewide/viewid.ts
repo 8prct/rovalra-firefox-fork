@@ -170,7 +170,7 @@ function formatUIMarkdown(assetId: number, productId: number, taxonomy: Array<{t
 
     return [container, resultMarkdown, fullCopy];
 }
-
+ 
 async function HandleMessage(request: RequestType) {
     request = request as RequestType;
     const id = Number(request.data.targetId);

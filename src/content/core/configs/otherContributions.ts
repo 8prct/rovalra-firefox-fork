@@ -83,6 +83,12 @@ export const OTHER_CONTRIBUTIONS: ContributionsType = {
             new Contribution(650766686, "displayAppThemeUserProfile.addedToWebsite", "https://github.com/NotValra/RoValra-Website/pull/7"),  // @auggeeo
         ]
     },
+    UI: {
+        label: "User Interfaces",
+        contributors: [
+            new Contribution(1564574922, "ui.addedPreact", "https://github.com/NotValra/RoValra/pull/419"),  // @BossBoss2021
+        ]
+    },
     Locales: {
         label: "RoValra Languages",
         contributors: [
@@ -93,7 +99,8 @@ export const OTHER_CONTRIBUTIONS: ContributionsType = {
             new Contribution(2239549101, "locales.madeFr"),  // @TimorousShadow
             new Contribution(519742979, "locales.madeZh", "https://github.com/NotValra/RoValra/pull/276"),  // @BBasilio2001
             new Contribution(16147087, "locales.madeId"),  // @Edward667
-            new Contribution(587930109, "locales.madeVi","https://github.com/NotValra/RoValra/pull/303") // @hnguyen1910
+            new Contribution(587930109, "locales.madeVi","https://github.com/NotValra/RoValra/pull/303"), // @hnguyen1910
+            new Contribution(11785214974, "locales.madeDe","https://github.com/NotValra/RoValra/pull/326") // @DevinHmmmm
         ]
     }
 };

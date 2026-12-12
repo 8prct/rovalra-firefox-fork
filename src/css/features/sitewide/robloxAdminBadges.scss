@@ -1,0 +1,32 @@
+.rovalra-admin-name-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-width: 0;
+    vertical-align: middle;
+
+    > :first-child {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.friends-carousel-tile a:has(.rovalra-admin-badge) {
+    width: 0;
+    min-width: 100%;
+}
+
+.rovalra-admin-badge {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    vertical-align: middle;
+    background-color: currentColor;
+    mask-position: center;
+    mask-repeat: no-repeat;
+    mask-size: contain;
+}

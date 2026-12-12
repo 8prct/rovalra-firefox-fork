@@ -13,6 +13,9 @@ const dracoPath = path.join(
     'node_modules',
     'roavatar-renderer',
     'dist',
+    'thirdparty',
+    'draco',
+    'javascript',
     'draco_decoder.js',
 );
 const backgroundEntryPath = path.join(
@@ -51,14 +54,13 @@ try {
     );
     process.exit(1);
 }
+
 //E why the hell did i make this comment?
 const bannerText = `/*!
  * ${pkg.name} v${pkg.version}
- * Firefox/Zen fork maintained by 8prct
- * Original RoValra by NotValra and contributors
  * License: GPL-3.0
- * Fork: https://github.com/8prct/rovalra-firefox-fork
- * Upstream: https://github.com/NotValra/RoValra
+ * Firefox/Zen fork maintained by 8prct, original RoValra by NotValra and contributors
+ * Repository: https://github.com/NotValra/RoValra
  * This extension is provided AS-IS without warranty.
  */`;
 
@@ -79,6 +81,13 @@ const commonConfig = {
         js: bannerText,
         css: bannerText,
     },
+
+    loader: {
+        '.js': 'jsx'
+    },
+
+    jsx: 'automatic',
+    jsxImportSource: 'preact',
 };
 
 function compileScssFile(inputFile, outputFile) {
@@ -102,6 +111,7 @@ esbuild
         entryPoints: [backgroundEntryPath],
         outfile: 'dist/background.js',
         bundle: true,
+        inject: ['./src/shared/preact-inject.js'],
     })
     .catch(() => process.exit(1));
 
@@ -113,7 +123,7 @@ esbuild
         bundle: false,
     })
     .catch(() => process.exit(1));
-
+    
 const cssDir = path.join(__dirname, 'src', 'css');
 
 if (sass && fs.existsSync(cssDir)) {
@@ -192,6 +202,7 @@ esbuild
         banner: {
             js: bannerText + '\n' + dracoSource,
         },
+        inject: ['./src/shared/preact-inject.js'],
     })
     .catch(() => process.exit(1));
 if (fs.existsSync(cssDir)) {
@@ -268,6 +279,7 @@ function processDirectory(src, dest) {
 
 if (fs.existsSync('public')) {
     processDirectory('public', path.join('dist', 'public'));
+    fs.copyFileSync('LICENSE', path.join('dist', 'LICENSE'));
 
     const localeDirectory = path.join('public', 'Assets', 'locales');
     if (fs.existsSync(localeDirectory)) {

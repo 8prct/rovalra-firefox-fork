@@ -1372,7 +1372,7 @@
     "serverList": {
         "clear": "Xoá ",
         "noServersApi": "Không tìm thấy máy chủ nào qua RoValra API.",
-        "allServersInactive": "Mọi máy chủ trong khu vực này đều không hoạt động",
+        "allServersInactive": "Mọi máy chủ trong khu vực này đều không hoạt động",        
         "loadErrorApi": "Tải máy chủ từ RoValra API thất bại.",
         "hide": "Ẩn",
         "join": "Tham gia",

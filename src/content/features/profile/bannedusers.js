@@ -19,7 +19,6 @@ import {
 import { ts } from '../../core/locale/i18n.js';
 import { createInteractiveTimestamp } from '../../core/ui/time/time.js';
 import {
-    loadAssetTypeIds,
     createCategorizedWearingSection,
     assetInfoCache,
     addItemToCategoryView,
@@ -350,26 +349,15 @@ async function renderBannedUserProfile(user, settings) {
             </div>
 
             <div style="max-width: 1140px; margin: 0 auto; padding: 0 15px;">
-                <ul class="profile-tabs flex">
-                    <li class="justify-center flex fill"><a id="rovalra-banned-tab-about-link" href="#rovalra-banned-about-content" class="profile-tab active justify-center text-label-medium flex fill">${ts('bannedUsers.about')}</a></li>
-                    <li class="justify-center flex fill"><a id="rovalra-banned-tab-creations-link" href="#rovalra-banned-creations-content" class="profile-tab justify-center text-label-medium flex fill">${ts('bannedUsers.creations')}</a></li>
-                </ul>
-                <div class="profile-tab-content-wrapper padding-top-xxlarge">
-                    <div id="rovalra-banned-about-content" class="tab-pane active">
-                        <div id="rovalra-banned-sections-container">
-                            <div id="rovalra-banned-wearing-container"></div>
-                            <div id="rovalra-banned-store-container"></div>
-                            <div id="rovalra-banned-favorites-container"></div>
-                            <div id="rovalra-banned-friends-container"></div>
-                            <div id="rovalra-banned-groups-container"></div>
-                            <div id="rovalra-banned-badges-container"></div>
-                        </div>
-                    </div>
-                    <div id="rovalra-banned-creations-content" class="tab-pane">
-                        <div class="profile-game section container-list">
-                            <div class="container-header"><h3>${ts('bannedUsers.experiences')}</h3></div>
-                            <div class="game-grid"><div id="rovalra-banned-creations-list" class="css-1i465w8-carousel" style="display: flex; flex-wrap: wrap; gap: 12px; padding: 0;"></div></div>
-                        </div>
+                <div class="padding-top-xxlarge">
+                    <div id="rovalra-banned-sections-container">
+                        <div id="rovalra-banned-wearing-container"></div>
+                        <div id="rovalra-banned-creations-container"></div>
+                        <div id="rovalra-banned-store-container"></div>
+                        <div id="rovalra-banned-favorites-container"></div>
+                        <div id="rovalra-banned-friends-container"></div>
+                        <div id="rovalra-banned-groups-container"></div>
+                        <div id="rovalra-banned-badges-container"></div>
                     </div>
                 </div>
             </div>
@@ -456,26 +444,6 @@ async function renderBannedUserProfile(user, settings) {
         window.history.pushState({}, '', bannedUrl);
     };
 
-    const tabLinks = content.querySelectorAll('.profile-tab');
-    const tabPanes = content.querySelectorAll('.tab-pane');
-    tabLinks.forEach((link) => {
-        link.addEventListener('click', (event) => {
-            event.preventDefault();
-            const targetTabId = link.getAttribute('href').substring(1);
-            tabLinks.forEach((tab) => tab.classList.remove('active'));
-            tabPanes.forEach((pane) => {
-                pane.classList.remove('active');
-                pane.style.display = 'none';
-            });
-            link.classList.add('active');
-            const activePane = document.getElementById(targetTabId);
-            if (activePane) {
-                activePane.classList.add('active');
-                activePane.style.display = 'block';
-            }
-        });
-    });
-
     content
         .querySelectorAll('#rovalra-banned-groups-list a')
         .forEach((link) => {
@@ -493,25 +461,12 @@ async function renderBannedUserProfile(user, settings) {
         'profile-header-title-container-name',
     );
     if (nameHeader) {
-        const lockIcon = document.createElement('div');
         const tooltipText = user.isAccountForgotten
             ? ts('bannedUsers.accountForgotten')
-            : ts('quickSearch.permanentlyBanned');
-        addTooltip(lockIcon, tooltipText, {
-            position: 'bottom',
-        });
-        Object.assign(lockIcon.style, {
-            width: '20px',
-            height: '20px',
-            display: 'inline-block',
-            verticalAlign: 'middle',
-            marginLeft: '8px',
-            flexShrink: '0',
-            backgroundColor: 'var(--rovalra-secondary-text-color)',
-            webkitMask: `url("${assets.lock}") no-repeat center / contain`,
-            mask: `url("${assets.lock}") no-repeat center / contain`,
-        });
-        nameHeader.appendChild(lockIcon);
+            : ts('bannedUsers.bannedStatus');
+        nameHeader.appendChild(
+            createBannedStatusIcon('lock-closed', tooltipText),
+        );
     }
 
     const headshotPlaceholder = document.getElementById(
@@ -535,7 +490,7 @@ async function renderBannedUserProfile(user, settings) {
         joinDatePlaceholder.appendChild(timestamp);
     }
 
-    loadStats(user.id);
+    loadStats(user);
     loadCurrentlyWearing(user.id);
     loadStore(user.id, user.name);
     loadFavorites(user.id);
@@ -547,7 +502,22 @@ async function renderBannedUserProfile(user, settings) {
     document.dispatchEvent(new CustomEvent('rovalra-theme-update'));
 }
 
-async function loadStats(userId) {
+function createBannedStatusIcon(iconName, tooltipText) {
+    const icon = document.createElement('span');
+    icon.id = 'rovalra-banned-status-icon';
+    icon.className = `grow-0 shrink-0 basis-auto icon icon-filled-${iconName} size-[var(--icon-size-medium)]`;
+    Object.assign(icon.style, {
+        display: 'inline-block',
+        verticalAlign: 'middle',
+        marginLeft: '8px',
+        color: 'var(--rovalra-secondary-text-color)',
+    });
+    addTooltip(icon, tooltipText, { position: 'bottom' });
+    return icon;
+}
+
+async function loadStats(user) {
+    const userId = user.id;
     try {
         const [friendsRes, followersRes, followingsRes] = await Promise.all([
             callRobloxApiJson({
@@ -584,6 +554,17 @@ async function loadStats(userId) {
             'rovalra-banned-following-count',
             followingsRes?.count || 0,
         );
+
+        if (!user.isAccountForgotten && (followingsRes?.count || 0) > 0) {
+            document
+                .getElementById('rovalra-banned-status-icon')
+                ?.replaceWith(
+                    createBannedStatusIcon(
+                        'circle-slash',
+                        ts('bannedUsers.likelyDeactivated'),
+                    ),
+                );
+        }
     } catch (e) {}
 }
 
@@ -608,7 +589,6 @@ async function loadCurrentlyWearing(userId) {
         if (!container) return;
 
         enableAllCategories();
-        await loadAssetTypeIds();
         const wearingSection = createCategorizedWearingSection();
         container.replaceWith(wearingSection);
 
@@ -1078,30 +1058,34 @@ async function loadExperiences(userId) {
         )
             return;
 
-        const creationsList = document.getElementById(
-            'rovalra-banned-creations-list',
+        const container = document.getElementById(
+            'rovalra-banned-creations-container',
         );
-        if (!creationsList) return;
+        if (!container) return;
 
-        creationsList.innerHTML = '';
-        if (userGames.length > 0) {
-            userGames.forEach((game) => {
-                const itemWrapper = document.createElement('div');
-                itemWrapper.id = 'collection-carousel-item';
-                itemWrapper.className = 'css-1anzfxy-carouselItem';
-                itemWrapper.style.flexShrink = '0';
-                itemWrapper.style.width = '150px';
-                itemWrapper.appendChild(
-                    createGameCard({
-                        gameId: game.id,
-                        placeId: game.rootPlace?.id,
-                        game: game,
-                    }),
-                );
-                creationsList.appendChild(itemWrapper);
-            });
-        } else {
-            creationsList.innerHTML = `<p class="no-results-message">${ts('bannedUsers.noExperiences')}</p>`; //Verified
+        if (userGames.length === 0) {
+            container.remove();
+            return;
         }
+
+        const { section, list: creationsList } = createProfileCarouselSection({
+            title: ts('bannedUsers.experiences'),
+            className: 'profile-favorite-experiences',
+            listId: 'rovalra-banned-creations-list',
+            includeScrollButtons: false,
+        });
+        container.replaceWith(section);
+
+        userGames.slice(0, 6).forEach((game) => {
+            const itemWrapper = createProfileCarouselItem();
+            itemWrapper.appendChild(
+                createGameCard({
+                    gameId: game.id,
+                    placeId: game.rootPlace?.id,
+                    game: game,
+                }),
+            );
+            creationsList.appendChild(itemWrapper);
+        });
     } catch (e) {}
 }

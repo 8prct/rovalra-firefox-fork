@@ -1,6 +1,23 @@
 .rovalra-catalog-input-wrapper {
+    display: block;
     position: relative;
     overflow: visible !important;
+
+    font-family:
+        'Builder Sans', 'Helvetica Neue', Helvetica, Arial, 'Lucida Grande',
+        sans-serif;
+    font-size: 12px;
+    letter-spacing: normal;
+    text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+
+    &,
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
 }
 .rovalra-catalog-input-base {
     position: relative;
@@ -13,8 +30,10 @@
         'Builder Sans', 'Helvetica Neue', Helvetica, Arial, 'Lucida Grande',
         sans-serif;
     font-weight: 400;
-    font-size: 1rem;
+    font-size: 16px;
     line-height: 1.4375em;
+    letter-spacing: normal;
+    margin: 0;
     padding: 0;
     position: absolute;
     left: 14px;
@@ -24,6 +43,9 @@
         transform 200ms cubic-bezier(0, 0, 0.2, 1) 0ms;
     pointer-events: none;
     z-index: 1;
+    display: block;
+    white-space: nowrap;
+    text-align: left;
 }
 .rovalra-catalog-input-field {
     background-color: transparent !important;
@@ -31,10 +53,19 @@
 
     outline: none !important;
     box-shadow: none !important;
+    display: block;
     width: 100%;
+    height: auto;
     min-height: 40px;
+    margin: 0;
     padding: 8px 14px;
+    border-radius: 0;
     position: relative;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    -webkit-appearance: none;
+    appearance: none;
     color: var(--rovalra-main-text-color) !important;
     font-family:
         'Builder Sans', 'Helvetica Neue', Helvetica, Arial, 'Lucida Grande',
@@ -61,6 +92,9 @@
 }
 
 .rovalra-catalog-input-fieldset {
+    display: block;
+    box-sizing: border-box;
+    background: transparent;
     border: 1px solid var(--rovalra-border-color);
     position: absolute;
     top: -5px;
@@ -68,11 +102,20 @@
     left: 0;
     right: 0;
     margin: 0;
+    padding: 4.2px 7.5px 9px;
+    min-width: 0;
+    font-size: 12px;
     border-radius: inherit;
     pointer-events: none;
     transition: border-color 200ms ease;
 }
 .rovalra-catalog-input-legend {
+    display: block;
+    float: none;
+    width: auto;
+    margin: 0;
+    border: 0;
+    font-size: 12px;
     padding: 0;
     text-align: left;
     transition: max-width 200ms cubic-bezier(0, 0, 0.2, 1) 0ms;

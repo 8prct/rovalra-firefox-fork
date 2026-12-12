@@ -1,6 +1,7 @@
 export const CREATOR_USER_ID = '447170745';
 
 export const CONTRIBUTOR_USER_IDS = [
+    '127238', // Companion
     '4489102289', // v6u1
     '1337447242',
     '109176680',
@@ -41,6 +42,15 @@ export const CONTRIBUTOR_USER_IDS = [
     '200565345', // krampuszc
     '2239549101', // TimorousShadow
     '519742979', // BBasilio2001
+    '74884', // awkward222
+    '3774777796', // hhhhhhhf334
+    '1388867949',
+    '4975603156', // KyoMarketing
+    '112558831',
+    '3420105861', //zomop
+    '55495469', // Inkthirsty
+    '965576263', // razor7100 on discord
+    '1688886479', // _de.bug | Discord
 ];
 
 export const TESTER_USER_IDS = [
@@ -59,6 +69,8 @@ export const TRANSLATOR_USER_IDS = [
     '3733653415', // kurdo3660
     '16147087', // Edward667
     '587930109', // hnguyen1910
+    '11841995204', // Pheedel
+    '2490953439', // xMrReks
 ];
 
 export const ARTIST_USER_IDS = [

@@ -2,7 +2,6 @@
 
 const settingDeprecations: Record<string, ((value: any, gets: (key: string) => Promise<any>, sets: (key: string, value: any) => void) => void) | undefined> = {
     "EnableGameTrailer": undefined,
-    "trustedConnectionsEnabled": undefined,
     "currencyTransferEnabled": undefined,
 };
 
@@ -99,7 +98,7 @@ const init = (async () => {
     let deleted = [];
     let replaced = [];
     let deletedOrReplacedKeys = [];  // to make sure the user isnt warned about the same setting twice
-
+    
     for (const [setting, replaceFn] of Object.entries(settingDeprecations)) {
         try {
             let v: any = undefined;
@@ -110,7 +109,7 @@ const init = (async () => {
                         deleted.push(FLAT_SETTINGS_CONFIG[setting].label);
                         deletedOrReplacedKeys.push(setting);
                     }
-
+                    
                     // // Removed for data safety purposes
                     //if (FLAT_SETTINGS_CONFIG[setting].default === true)
                     //    await chrome.storage.local.set({[setting]: false});
@@ -198,7 +197,7 @@ const init = (async () => {
 
 chrome.runtime.onMessage.addListener((message: any, sender: unknown, sendResponse: (...args: any[]) => void) => {
     if (message?.type !== "settingsCompatGetRes") return false;
-    debugVerbose("Recieved signal settingsCompatGetRes.", {message: message, data: compatResults});
+    debugVerbose("Received signal settingsCompatGetRes.", {message, data: compatResults});
     sendResponse(compatResults);
     compatResults = {replaced: [], deleted: []};
     return false;

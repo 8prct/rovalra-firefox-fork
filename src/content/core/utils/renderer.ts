@@ -12,9 +12,9 @@ import {
  */
 export function backgroundRendererRequests() {
     /**
-     *
-     * @param {Request | URL} resource
-     * @param {RequestInit | null | undefined} options
+     * 
+     * @param {Request | URL} resource 
+     * @param {RequestInit | null | undefined} options 
      */
     FLAGS.FETCH_FUNC = (resource: URL | RequestInfo, options?: RequestInit) => {
         let url = undefined;
@@ -178,7 +178,7 @@ function findBackgroundColor(element: HTMLElement | null) {
         const computedStyle = window.getComputedStyle(element);
         const backgroundColor = computedStyle.backgroundColor;
         const rgbaColor = rgbaFromCSSColor(backgroundColor)
-
+        
         if (rgbaColor && !isTransparentColor(rgbaColor)) return rgbaColor
 
         element = element.parentElement

@@ -29,7 +29,16 @@ import {
     refreshRemoteSettingLocks,
 } from './remoteSettingLocks.js';
 import { sanitizeBackgroundImage } from '../backgroundImage.js';
+import {
+    sanitizeSavedThemes,
+    sanitizeThemeVariables,
+} from '../themeVariables.js';
+import { importCustomCosmetic } from '../profile/customCosmeticTest.js';
 import './settingsCompat';
+import {
+    ROVALRA_API_ENABLED_KEY,
+    setRovalraApiEnabled,
+} from '../rovalraApiAccess.js';
 
 let currentUserTierLoaded = false;
 let currentUserTier = 0;
@@ -75,6 +84,17 @@ function consumeProfilePronounsInputAgreement() {
     return true;
 }
 
+const MODERATION_REJECTION_MESSAGES = [
+    'This feature has been disabled for your account due to moderation.',
+    'Your account has been suspended for violating terms of service.',
+];
+
+function isModerationRejection(error) {
+    if (error?.userMessage) return true;
+    const message = error?.response?.message || error?.response?.error;
+    return MODERATION_REJECTION_MESSAGES.includes(message);
+}
+
 async function prepareProfilePronounsUpdate(value) {
     const normalizedValue = normalizeProfilePronouns(value);
     const authenticatedUserId = await getAuthenticatedUserId();
@@ -116,10 +136,11 @@ async function prepareProfilePronounsUpdate(value) {
             }
         } catch (error) {
             restoreProfilePronounsInput(previousValue);
-            let validationErrorMessage =
-                ts('settings.ui.pronouns.checkFailed');
+            let validationErrorMessage = ts('settings.ui.pronouns.checkFailed');
             if (error?.status === 400) {
-                validationErrorMessage = ts('settings.ui.pronouns.filterRejected');
+                validationErrorMessage = ts(
+                    'settings.ui.pronouns.filterRejected',
+                );
             } else if (error?.status === 429) {
                 validationErrorMessage = ts('settings.ui.pronouns.filterBusy');
             }
@@ -146,6 +167,14 @@ async function prepareProfilePronounsUpdate(value) {
         }
         apiSynced = true;
     } catch (error) {
+        if (isModerationRejection(error)) {
+            console.error('RoValra: Failed to update pronouns via API.', error);
+            restoreProfilePronounsInput(previousValue);
+            if (error?.userMessage) {
+                showSystemAlert(error.userMessage, 'warning');
+            }
+            return { shouldSave: false };
+        }
         console.warn(
             'RoValra: Pronouns will remain local because API sync failed.',
             error,
@@ -420,10 +449,14 @@ export const loadSettings = async () => {
     return new Promise((resolve, reject) => {
         const defaultSettings = {};
         const forcedSettings = {};
+        const rovalraApiSettings = [];
         for (const category of Object.values(SETTINGS_CONFIG)) {
             for (const [settingName, settingDef] of Object.entries(
                 category.settings,
             )) {
+                if (settingDef.usesRovalraApi) {
+                    rovalraApiSettings.push(settingName);
+                }
                 if (settingDef.default !== undefined) {
                     defaultSettings[settingName] = settingDef.default;
                 }
@@ -437,6 +470,9 @@ export const loadSettings = async () => {
                         if (isUnavailableSetting(childSettingDef)) {
                             forcedSettings[childName] = false;
                         }
+                        if (childSettingDef.usesRovalraApi) {
+                            rovalraApiSettings.push(childName);
+                        }
                         if (childSettingDef.default !== undefined) {
                             defaultSettings[childName] =
                                 childSettingDef.default;
@@ -447,7 +483,11 @@ export const loadSettings = async () => {
         }
 
         chrome.storage.local.get(
-            { ...defaultSettings, [REMOTE_SETTING_LOCKS_KEY]: {} },
+            {
+                ...defaultSettings,
+                [REMOTE_SETTING_LOCKS_KEY]: {},
+                [ROVALRA_API_ENABLED_KEY]: true,
+            },
             async (settings) => {
                 if (chrome.runtime.lastError) {
                     console.error(
@@ -462,6 +502,12 @@ export const loadSettings = async () => {
 
                     if (settings[REMOTE_SETTING_OVERRIDE_KEY] !== true) {
                         for (const key of Object.keys(remoteLocks)) {
+                            forcedSettings[key] = false;
+                        }
+                    }
+
+                    if (settings[ROVALRA_API_ENABLED_KEY] === false) {
+                        for (const key of rovalraApiSettings) {
                             forcedSettings[key] = false;
                         }
                     }
@@ -828,6 +874,14 @@ export const handleSaveSettings = async (settingName, value) => {
                 case 'backgroundImage':
                     sanitizedValue = sanitizeBackgroundImage(value);
                     break;
+
+                case 'themeVariables':
+                    sanitizedValue = sanitizeThemeVariables(value);
+                    break;
+
+                case 'savedThemeVariables':
+                    sanitizedValue = sanitizeSavedThemes(value);
+                    break;
             }
         }
 
@@ -928,6 +982,20 @@ export const handleSaveSettings = async (settingName, value) => {
                                 );
                             });
                         }
+                    }
+                    if (
+                        settingName === 'profilePlaytimePublic' &&
+                        currentUserTier >= 3
+                    ) {
+                        updateUserSettingViaApi(
+                            'public_playtime',
+                            Boolean(sanitizedValue),
+                        ).catch((error) =>
+                            console.error(
+                                'RoValra: Playtime visibility sync failed',
+                                error,
+                            ),
+                        );
                     }
                     if (settingName === 'profileViewsEnabled') {
                         loadSettings()
@@ -1210,8 +1278,12 @@ export const initSettings = async (settingsContent) => {
                                             option.value = regionCode;
                                             option.textContent =
                                                 regionCode === 'AUTO'
-                                                    ? ts('regionSelector.automatic')
-                                                    : getFullRegionName(regionCode);
+                                                    ? ts(
+                                                          'regionSelector.automatic',
+                                                      )
+                                                    : getFullRegionName(
+                                                          regionCode,
+                                                      );
                                             childElement.appendChild(option);
                                         },
                                     );
@@ -1297,7 +1369,172 @@ export const initSettings = async (settingsContent) => {
     settingsContent.querySelectorAll('.permission-toggle').forEach((toggle) => {
         toggle.addEventListener('change', handlePermissionToggle);
     });
+
+    settingsContent
+        .querySelectorAll('.rovalra-api-toggle')
+        .forEach((toggle) => {
+            if (toggle.dataset.rovalraApiBound === 'true') return;
+            toggle.dataset.rovalraApiBound = 'true';
+            toggle.addEventListener('change', handleRovalraApiToggle);
+        });
+    if (settings && settingsContent.querySelector('.rovalra-api-manager')) {
+        applyRovalraApiState(
+            settingsContent,
+            settings[ROVALRA_API_ENABLED_KEY] !== false,
+            settings,
+        );
+    }
 };
+
+export function getRovalraApiFeatures() {
+    const features = [];
+    for (const [categoryKey, category] of Object.entries(SETTINGS_CONFIG)) {
+        for (const [name, conf] of Object.entries(category.settings)) {
+            if (conf.usesRovalraApi && !conf.hidden) {
+                features.push({
+                    categoryKey,
+                    name,
+                    label: conf.label,
+                    category: category.title,
+                });
+            }
+            for (const [childName, childConf] of Object.entries(
+                conf.childSettings || {},
+            )) {
+                if (childConf.usesRovalraApi && !childConf.hidden) {
+                    features.push({
+                        categoryKey,
+                        name: childName,
+                        label: childConf.label,
+                        parentLabel: conf.label,
+                        category: category.title,
+                    });
+                }
+            }
+        }
+    }
+    return features;
+}
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(
+        /[&<>"']/g,
+        (c) =>
+            ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            })[c],
+    );
+}
+
+function applyRovalraApiState(root, enabled, settings) {
+    root.querySelectorAll('.rovalra-api-toggle').forEach((toggle) => {
+        toggle.checked = enabled;
+    });
+
+    for (const { name } of getRovalraApiFeatures()) {
+        const manager = root.querySelector(`[data-rovalra-api-for="${name}"]`);
+        const wrapper = manager?.parentElement;
+        if (!wrapper) continue;
+
+        const input = wrapper.querySelector(`[data-setting-name="${name}"]`);
+        let notice = wrapper.querySelector(
+            ':scope > .rovalra-api-disabled-notice',
+        );
+
+        if (input) {
+            input.disabled = !enabled;
+            if (input.type === 'checkbox')
+                input.checked = settings[name] === true;
+        }
+        wrapper.classList.toggle('rovalra-api-disabled', !enabled);
+
+        if (!enabled && !notice) {
+            notice = document.createElement('div');
+            notice.className =
+                'setting-description rovalra-api-disabled-notice';
+            notice.textContent = ts('settings.ui.rovalraApi.disabledNotice');
+            manager.before(notice);
+        } else if (enabled && notice) {
+            notice.remove();
+        }
+    }
+
+    updateConditionalSettingsVisibility(root, settings);
+}
+
+async function setRovalraApiAndRefresh(enabled) {
+    await setRovalraApiEnabled(enabled);
+    const settings = await loadSettings();
+    applyRovalraApiState(document, enabled, settings);
+}
+
+const HIDDEN_ROVALRA_API_CATEGORIES = new Set(['Developer']);
+
+function buildRovalraApiDisableMessage(allFeatures) {
+    const features = allFeatures.filter(
+        (f) => !HIDDEN_ROVALRA_API_CATEGORIES.has(f.categoryKey),
+    );
+    const byCategory = new Map();
+    for (const feature of features) {
+        if (!byCategory.has(feature.category))
+            byCategory.set(feature.category, []);
+        byCategory.get(feature.category).push(feature);
+    }
+
+    let list = '';
+    for (const [category, items] of byCategory) {
+        list +=
+            `<span class="rovalra-api-list-category">${escapeHtml(category)}</span>` +
+            items
+                .map(
+                    (f) =>
+                        `<span class="rovalra-api-list-item">${escapeHtml(f.label)}${
+                            f.parentLabel
+                                ? ` <span class="rovalra-api-list-parent">(${escapeHtml(f.parentLabel)})</span>`
+                                : ''
+                        }</span>`,
+                )
+                .join('');
+    }
+
+    return (
+        escapeHtml(
+            ts('settings.ui.rovalraApi.disableMessage', {
+                count: features.length,
+            }),
+        ) +
+        `<span class="rovalra-api-list">${list}</span>` +
+        escapeHtml(ts('settings.ui.rovalraApi.disableFooter'))
+    );
+}
+
+export async function handleRovalraApiToggle(event) {
+    const toggle = event.target;
+
+    if (toggle.checked) {
+        await setRovalraApiAndRefresh(true);
+        return;
+    }
+
+    toggle.checked = true;
+
+    showConfirmationPrompt({
+        title: ts('settings.ui.rovalraApi.disableTitle'),
+        message: buildRovalraApiDisableMessage(getRovalraApiFeatures()),
+        confirmText: ts('settings.ui.rovalraApi.disableConfirm'),
+        cancelText: ts('common.cancel'),
+        confirmType: 'primary-destructive',
+        cancelType: 'secondary',
+        onConfirm: () => setRovalraApiAndRefresh(false),
+        onCancel: () => {
+            toggle.checked = true;
+        },
+    });
+}
 
 export const applyLockedState = (
     settingName,
@@ -1477,6 +1714,29 @@ export const checkSettingLocks = async (settingsContent, currentSettings) => {
                     applyLockedState(name, settingsContent, true, conf.locked);
                     return true;
                 }
+
+                if (conf.lockedBy) {
+                    const input = settingsContent.querySelector(
+                        `[data-setting-name="${name}"]`,
+                    );
+                    if (currentSettings[conf.lockedBy.setting] === true) {
+                        if (input?.type === 'checkbox') {
+                            input.checked = false;
+                            input.dataset.rovalraLockedBy = 'true';
+                        }
+                        applyLockedState(
+                            name,
+                            settingsContent,
+                            true,
+                            conf.lockedBy.reason,
+                        );
+                        return true;
+                    }
+                    if (input?.dataset.rovalraLockedBy) {
+                        input.checked = currentSettings[name] === true;
+                        delete input.dataset.rovalraLockedBy;
+                    }
+                }
                 if (!handledLockState) {
                     applyLockedState(name, settingsContent, false);
                 }
@@ -1496,9 +1756,30 @@ export const checkSettingLocks = async (settingsContent, currentSettings) => {
     }
 };
 
+function getLockingSettingNames() {
+    const names = new Set();
+    for (const category of Object.values(SETTINGS_CONFIG)) {
+        for (const config of Object.values(category.settings)) {
+            for (const conf of [
+                config,
+                ...Object.values(config.childSettings || {}),
+            ]) {
+                if (conf.lockedBy) names.add(conf.lockedBy.setting);
+            }
+        }
+    }
+    return names;
+}
+
 if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
+    const lockingSettingNames = getLockingSettingNames();
     chrome.storage.onChanged.addListener(async (changes, areaName) => {
-        if (areaName !== 'local' || !changes[REMOTE_SETTING_LOCKS_KEY]) return;
+        if (areaName !== 'local') return;
+        if (
+            !changes[REMOTE_SETTING_LOCKS_KEY] &&
+            !Object.keys(changes).some((key) => lockingSettingNames.has(key))
+        )
+            return;
 
         const settingsContent = document.querySelector(
             '#setting-section-content',
@@ -2054,9 +2335,7 @@ export function initializeSettingsEventListeners() {
                     );
                     await Promise.all(promises);
 
-                    alert(
-                        ts('settings.ui.environment.imported'),
-                    );
+                    alert(ts('settings.ui.environment.imported'));
                     location.reload();
                 } catch (error) {
                     console.error(
@@ -2072,6 +2351,13 @@ export function initializeSettingsEventListeners() {
         input.click();
     });
 
+    document.addEventListener('rovalra:importCustomFramePreview', () =>
+        importCustomCosmetic('frame'),
+    );
+    document.addEventListener('rovalra:importCustomBorderPreview', () =>
+        importCustomCosmetic('border'),
+    );
+
     document.addEventListener('rovalra:showLocalStorageUsage', async () => {
         chrome.storage.local.get(null, (items) => {
             let totalBytes = 0;
@@ -2082,9 +2368,11 @@ export function initializeSettingsEventListeners() {
                     totalBytes += itemSize;
                 }
             }
-            alert(ts('settings.ui.environment.storageUsed', {
-                size: formatBytes(totalBytes),
-            }));
+            alert(
+                ts('settings.ui.environment.storageUsed', {
+                    size: formatBytes(totalBytes),
+                }),
+            );
         });
     });
 
@@ -2149,7 +2437,9 @@ export function initializeSettingsEventListeners() {
                         message:
                             `<span style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;">${statusPills}</span>` +
                             ts('settings.ui.featureStatus.message'),
-                        confirmText: ts('settings.ui.featureStatus.acknowledge'),
+                        confirmText: ts(
+                            'settings.ui.featureStatus.acknowledge',
+                        ),
                         cancelText: ts('common.cancel'),
                         confirmType: 'primary',
                         cancelType: 'secondary',

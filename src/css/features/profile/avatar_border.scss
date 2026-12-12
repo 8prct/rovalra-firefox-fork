@@ -24,3 +24,14 @@
         display: block;
     }
 }
+
+:has(> .rovalra-avatar-border)
+    > :is(
+        .rovalra-status-bubble-wrapper,
+        .avatar-status,
+        .avatar-card-label,
+        .icon-label,
+        .icon-presence
+    ) {
+    z-index: 4 !important;
+}

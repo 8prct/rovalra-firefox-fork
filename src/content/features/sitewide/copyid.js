@@ -16,7 +16,7 @@ function onMessage(request) {
 
 /**
  * This function is called on each mousedown event.
- * @param {MouseEvent} e
+ * @param {MouseEvent} e 
  * @returns {void}
  */
 async function onMouseDown(e) {

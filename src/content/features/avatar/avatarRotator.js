@@ -1,4 +1,8 @@
-import { observeElement, observeResize } from '../../core/observer.js';
+import {
+    observeChildren,
+    observeElement,
+    observeResize,
+} from '../../core/observer.js';
 import { createOverlay } from '../../core/ui/overlay.js';
 import { callRobloxApiJson } from '../../core/api.js';
 import {
@@ -8,7 +12,7 @@ import {
 import { createRadioButton } from '../../core/ui/general/radio.js';
 import { createStyledInput } from '../../core/ui/catalog/input.js';
 import { ts } from '../../core/locale/i18n.js';
-import { createFoundationButton } from '../../core/ui/buttons.js';
+import { createButton, createFoundationButton } from '../../core/ui/buttons.js';
 
 export function init() {
     if (!window.location.pathname.includes('/my/avatar')) return;
@@ -112,7 +116,10 @@ export function init() {
                         'rovalra-avatar-status',
                     );
                     if (statusText) {
-                        statusText.textContent = ts('avatarRotator.selectedStatus', { count });
+                        statusText.textContent = ts(
+                            'avatarRotator.selectedStatus',
+                            { count },
+                        );
                         statusText.style.color = '';
                     }
                 }
@@ -130,7 +137,8 @@ export function init() {
                     const loadBtn = document.getElementById(
                         'rovalra-avatar-load-more',
                     );
-                    if (loadBtn) loadBtn.textContent = ts('avatarRotator.loading');
+                    if (loadBtn)
+                        loadBtn.textContent = ts('avatarRotator.loading');
 
                     try {
                         const queryParams = new URLSearchParams({
@@ -272,11 +280,11 @@ export function init() {
                             avatarListContainer.style.cssText =
                                 'display: flex; flex-wrap: wrap; justify-content: center; width: 100%; overflow-y: auto; flex: 1;';
 
-                            const loadMoreBtn =
-                                document.createElement('button');
-                            loadMoreBtn.id = 'rovalra-avatar-load-more';
-                            loadMoreBtn.className = 'btn-control-sm';
-                            loadMoreBtn.textContent = ts('avatarRotator.loadMore');
+                            const loadMoreBtn = createButton(
+                                ts('avatarRotator.loadMore'),
+                                'secondary',
+                                { id: 'rovalra-avatar-load-more' },
+                            );
                             loadMoreBtn.style.cssText =
                                 'display: none; margin: 10px auto; flex-shrink: 0;';
                             loadMoreBtn.onclick = () => fetchAndRenderAvatars();
@@ -284,7 +292,10 @@ export function init() {
                             const placeholderText =
                                 document.createElement('div');
                             placeholderText.id = 'rovalra-avatar-status';
-                            placeholderText.textContent = ts('avatarRotator.selectedStatus', { count: selectedAvatars.size });
+                            placeholderText.textContent = ts(
+                                'avatarRotator.selectedStatus',
+                                { count: selectedAvatars.size },
+                            );
                             placeholderText.style.cssText =
                                 'padding: 0 10px 10px 10px; text-align: center; font-size: 12px; opacity: 0.8; flex-shrink: 0;';
 
@@ -324,18 +335,19 @@ export function init() {
                             wrapper.appendChild(avatarListContainer);
                             wrapper.appendChild(loadMoreBtn);
 
-                            setRotatorsBtn = document.createElement('button');
-                            setRotatorsBtn.className = 'btn-primary-md';
-                            setRotatorsBtn.textContent =
-                                ts('avatarRotator.selectMinimum');
-                            setRotatorsBtn.disabled = true;
+                            setRotatorsBtn = createButton(
+                                ts('avatarRotator.selectMinimum'),
+                                'primary',
+                                { disabled: true },
+                            );
                             setRotatorsBtn.onclick = () => {
                                 const avatars = Array.from(selectedAvatars);
                                 const interval =
                                     parseInt(intervalInput.value, 10) || 5;
                                 setRotatorsBtn.disabled = true;
-                                setRotatorsBtn.textContent =
-                                    ts('avatarRotator.loadingDetails');
+                                setRotatorsBtn.textContent = ts(
+                                    'avatarRotator.loadingDetails',
+                                );
 
                                 Promise.all(
                                     avatars.map(async (outfitId) => {
@@ -366,7 +378,9 @@ export function init() {
                                             rovalra_avatar_rotator_interval:
                                                 interval,
                                         });
-                                        setRotatorsBtn.textContent = ts('avatarRotator.active');
+                                        setRotatorsBtn.textContent = ts(
+                                            'avatarRotator.active',
+                                        );
                                         if (disableRotatorBtn)
                                             disableRotatorBtn.style.display =
                                                 'inline-block';
@@ -385,10 +399,10 @@ export function init() {
                                     });
                             };
 
-                            disableRotatorBtn =
-                                document.createElement('button');
-                            disableRotatorBtn.className = 'btn-control-md';
-                            disableRotatorBtn.textContent = ts('avatarRotator.disable');
+                            disableRotatorBtn = createButton(
+                                ts('avatarRotator.disable'),
+                                'secondary',
+                            );
                             disableRotatorBtn.style.display =
                                 data.rovalra_avatar_rotator_enabled
                                     ? 'inline-block'
@@ -400,9 +414,10 @@ export function init() {
                                 disableRotatorBtn.style.display = 'none';
                             };
 
-                            const clearBtn = document.createElement('button');
-                            clearBtn.className = 'btn-control-md';
-                            clearBtn.textContent = ts('avatarRotator.clearSelection');
+                            const clearBtn = createButton(
+                                ts('avatarRotator.clearSelection'),
+                                'secondary',
+                            );
                             clearBtn.onclick = () => {
                                 selectedAvatars.clear();
                                 chrome.storage.local.set({
@@ -441,6 +456,12 @@ export function init() {
                 li.appendChild(stopBtn);
                 li.appendChild(rotatorBtn);
                 container.appendChild(li);
+
+                observeChildren(container, () => {
+                    if (!li.isConnected && container.isConnected) {
+                        container.appendChild(li);
+                    }
+                });
 
                 function updateStopButtonVisibility() {
                     chrome.storage.local.get(
